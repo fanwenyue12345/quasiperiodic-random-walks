@@ -3,6 +3,9 @@
 # =====================================================================
 # 动态晶格 MSD：按晶格尺寸 M、开放概率 p 和更新时间尺度 tau 扫描
 #
+# Quasiperiodic example (run the executable directly on a .qp lattice):
+#   localmc_pbc --input lattice.qp --p <p> --tau <tau> --gamma 1 --run <r> --max-time <T>
+#
 # 物理目标：
 #   比较不同 tau 下的粒子均方位移及长时间受限扩散行为。
 #   到稳态所需时间 t* 同时受 tau 和格子尺寸 M 支配：
