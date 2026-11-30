@@ -31,10 +31,9 @@ struct Statistic {
     double sum2 = 0.0;
     std::uint64_t count = 0;
 
-    void sample(const std::uint64_t value) {
-        const double v = static_cast<double>(value);
-        sum += v;
-        sum2 += v * v;
+    void sample(const double value) {
+        sum += value;
+        sum2 += value * value;
         count++;
     }
 
@@ -121,6 +120,8 @@ static void print_usage(const char *program) {
         << "Options:\n"
         << "  --periodic              enable periodic boundary conditions\n"
         << "  -i, --input STEM        read lattice from STEM.edgelist\n"
+        << "  --input FILE.qp         read a quasiperiodic lattice (.qp); repeatable\n"
+        << "  --p VALUE               bond probability for quasiperiodic input\n"
         << "  -s, --steps N           number of moves\n"
         << "  -o, --output STEM       output file stem\n"
         << "  --linear-cutoff N       record every dt up to this cutoff\n"
@@ -145,22 +146,29 @@ static std::uint32_t choose_starting_index(const Graph &graph,
     }
     std::uniform_int_distribution<int> initialiser(0, static_cast<int>(graph.size() - 1));
     std::uint32_t starting_index = static_cast<std::uint32_t>(initialiser(gen));
-    while (graph[starting_index].neighbor_count == 0) {
+    while (graph[starting_index].neighbor_count() == 0) {
         starting_index = static_cast<std::uint32_t>(initialiser(gen));
     }
     return starting_index;
 }
 
-void move_index(Walker &walker, const Graph &lattice, const std::int32_t m, const std::int32_t n) {
+void move_index(Walker &walker, const Graph &lattice,
+                const double box_m, const double box_n, const bool periodic) {
     const Vertex &u = lattice[walker.current_index];
-    if (u.neighbor_count == 0) return;
-    std::uniform_int_distribution<std::uint8_t> move_dist(0, u.neighbor_count - 1);
+    if (u.neighbor_count() == 0) return;
+    std::uniform_int_distribution<std::uint32_t> move_dist(0, u.neighbor_count() - 1);
     const std::uint32_t next_index = u.neighbor_indices[move_dist(gen)];
     const Vertex &v = lattice[next_index];
-    const std::int32_t dx = v.x - u.x;
-    const std::int32_t dy = v.y - u.y;
-    walker.dx += dx - m * (dx > m / 2) + m * (dx < -m / 2);
-    walker.dy += dy - n * (dy > n / 2) + n * (dy < -n / 2);
+    double dx = v.x - u.x;
+    double dy = v.y - u.y;
+    if (periodic) {
+        if (dx >  box_m / 2) dx -= box_m;
+        if (dx < -box_m / 2) dx += box_m;
+        if (dy >  box_n / 2) dy -= box_n;
+        if (dy < -box_n / 2) dy += box_n;
+    }
+    walker.dx += dx;
+    walker.dy += dy;
     walker.current_index = next_index;
 }
 
@@ -176,6 +184,8 @@ int main(const int argc, char **argv) {
     std::string output_stem = "lattice";
     std::string input_stem;
     bool has_input_stem = false;
+    std::vector<std::string> qp_files;   // one or more .qp topology files
+    bool quasiperiodic = false;
     std::uint32_t linear_cutoff = 256;
     std::uint32_t log_samples = 400;
     std::uint32_t num_lattices = 1;
@@ -207,8 +217,16 @@ int main(const int argc, char **argv) {
             if (arg == "--periodic") {
                 periodic = true;
             } else if (arg == "-i" || arg == "--input") {
-                input_stem = require_value(index, arg);
-                has_input_stem = true;
+                const std::string value = require_value(index, arg);
+                if (value.size() >= 3 && value.substr(value.size() - 3) == ".qp") {
+                    quasiperiodic = true;
+                    qp_files.push_back(value);
+                } else {
+                    input_stem = value;
+                    has_input_stem = true;
+                }
+            } else if (arg == "--p") {
+                p = std::stod(require_value(index, arg));
             } else if (arg == "-s" || arg == "--steps") {
                 steps = std::stoull(require_value(index, arg));
                 has_steps = true;
@@ -255,7 +273,7 @@ int main(const int argc, char **argv) {
         return 1;
     }
 
-    if (!has_input_stem) {
+    if (!has_input_stem && !quasiperiodic) {
         if (positional_args.size() != 3) {
             std::cerr << "Expected positional arguments: m n p" << std::endl;
             print_usage(argv[0]);
@@ -269,6 +287,16 @@ int main(const int argc, char **argv) {
             std::cerr << "Failed to parse positional arguments: " << e.what() << std::endl;
             return 1;
         }
+    }
+
+    if (quasiperiodic && gs_enable) {
+        std::cerr << "directional Gs not supported for quasiperiodic lattices in this version"
+                  << std::endl;
+        return 1;
+    }
+    if (quasiperiodic && !has_steps) {
+        std::cerr << "quasiperiodic input requires --steps" << std::endl;
+        return 1;
     }
 
     if (seeds.empty()) {
@@ -340,16 +368,24 @@ int main(const int argc, char **argv) {
     const auto start = std::chrono::high_resolution_clock::now();
 
     for (std::uint32_t lat = 0; lat < num_lattices; ++lat) {
-        const Lattice lattice =
-                has_input_stem
-                    ? read_lattice(input_stem + ".edgelist")
-                    : square_lattice(m, n, p, periodic, gen);
+        Lattice lattice{};
+        if (quasiperiodic) {
+            const std::string &qp = qp_files[lat % qp_files.size()];
+            lattice = quasiperiodic_lattice(qp, p, gen);
+        } else if (has_input_stem) {
+            lattice = read_lattice(input_stem + ".edgelist");
+        } else {
+            lattice = square_lattice(m, n, p, periodic, gen);
+        }
         const Graph &graph = lattice.graph;
 
         if (size(graph) == 0) {
             std::cerr << "lattice " << (lat + 1) << " has no edges, skipping" << std::endl;
             continue;
         }
+
+        std::cerr << "lattice " << (lat + 1) << ": " << order(graph)
+                  << " sites, " << size(graph) << " open bonds" << std::endl;
 
         std::vector<std::uint32_t> gcc_nodes;
         if (gcc_only) {
@@ -374,7 +410,7 @@ int main(const int argc, char **argv) {
                 gs_accum->begin_walker(start_v.x, start_v.y, 0, 0);
             }
 
-            std::vector<std::pair<std::int32_t, std::int32_t> > checkpoints(sample_times.size());
+            std::vector<std::pair<double, double> > checkpoints(sample_times.size());
             std::unordered_map<std::uint64_t, std::vector<std::size_t> > due_samples;
             due_samples.reserve(sample_times.size() * 4);
 
@@ -383,7 +419,10 @@ int main(const int argc, char **argv) {
             }
 
             for (std::uint64_t step = 1; step <= steps; step++) {
-                move_index(w, graph, m, n);
+                move_index(w, graph,
+                           static_cast<double>(lattice.m),
+                           static_cast<double>(lattice.n),
+                           !quasiperiodic);
 
                 if (gs_accum) {
                     gs_accum->on_timestep(step, w.dx, w.dy);
@@ -399,11 +438,9 @@ int main(const int argc, char **argv) {
 
                 for (const std::size_t index : due_indices) {
                     const std::uint64_t interval = sample_times[index];
-                    const std::int64_t dx = static_cast<std::int64_t>(w.dx) -
-                                            static_cast<std::int64_t>(checkpoints[index].first);
-                    const std::int64_t dy = static_cast<std::int64_t>(w.dy) -
-                                            static_cast<std::int64_t>(checkpoints[index].second);
-                    msd[index].sample(static_cast<std::uint64_t>(dx * dx + dy * dy));
+                    const double dx = w.dx - checkpoints[index].first;
+                    const double dy = w.dy - checkpoints[index].second;
+                    msd[index].sample(dx * dx + dy * dy);
                     checkpoints[index].first = w.dx;
                     checkpoints[index].second = w.dy;
 
