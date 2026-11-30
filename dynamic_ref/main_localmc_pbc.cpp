@@ -95,6 +95,8 @@ struct Combo {
     const char* mode_name  = "custom";
     int         flip_every = 1000;
     int         gamma      = 1;
+    std::string qp_path;              // non-empty => quasiperiodic mode
+    bool        quasiperiodic = false;
 };
 
 // Mutable globals — filled by main() from CLI args, then treated as const
@@ -260,6 +262,42 @@ static std::vector<int64_t> select_lag_times(
 // The 2*M*(M-1) physical bonds are drawn independently with probability p.
 // Boundary slots remain zero, enforcing RBC even in modulo-based lookups.
 // ======================================================================
+// ======================================================================
+// Quasiperiodic (general graph) support
+// ======================================================================
+struct QPGraph {
+    int num_sites = 0;
+    int num_edges = 0;
+    std::vector<double> x, y;                     // site coordinates
+    std::vector<std::pair<int,int>> edge_ends;    // endpoints (u,v) per edge
+    std::vector<std::vector<std::pair<int,int>>> incidence; // per site: (edge_index, other_site)
+};
+
+static QPGraph load_qp(const std::string& path) {
+    std::ifstream f(path);
+    if (!f) throw std::runtime_error("cannot open .qp file: " + path);
+    QPGraph g;
+    f >> g.num_sites >> g.num_edges;
+    if (!f) throw std::runtime_error("malformed .qp header: " + path);
+    g.x.resize(g.num_sites);
+    g.y.resize(g.num_sites);
+    for (int i = 0; i < g.num_sites; ++i) f >> g.x[i] >> g.y[i];
+    if (!f) throw std::runtime_error("malformed .qp coordinates: " + path);
+    g.edge_ends.resize(g.num_edges);
+    g.incidence.assign(g.num_sites, {});
+    for (int e = 0; e < g.num_edges; ++e) {
+        int u = 0, v = 0;
+        f >> u >> v;
+        if (!f) throw std::runtime_error("malformed .qp edge list: " + path);
+        if (u < 0 || v < 0 || u >= g.num_sites || v >= g.num_sites)
+            throw std::runtime_error("edge index out of range in .qp file: " + path);
+        g.edge_ends[e] = {u, v};
+        g.incidence[u].push_back({e, v});
+        g.incidence[v].push_back({e, u});
+    }
+    return g;
+}
+
 static inline int eidx(int i, int j, int dir, int M) {
     return i * M * 2 + j * 2 + dir;
 }
@@ -371,6 +409,80 @@ static void walkers_step(std::vector<int32_t>& pi,
             wdy[a]--;
         }
     }
+}
+
+// ---- Quasiperiodic (general graph) variants ----
+
+static std::vector<uint8_t> build_edges_qp(const QPGraph& g, double p, RNG& rng) {
+    std::vector<uint8_t> edges(g.num_edges, 0);
+    for (int e = 0; e < g.num_edges; ++e)
+        if (to_double(rng()) < p) edges[e] = 1;
+    return edges;
+}
+
+static void local_mc_update_qp(std::vector<uint8_t>& edges,
+                               int total_edges,
+                               double n_update_mean,
+                               double p_target,
+                               double gamma,
+                               RNG& rng) {
+    const int k = std::poisson_distribution<int>(n_update_mean)(rng);
+    if (k == 0) return;
+    const double q_open  = gamma * (1.0 - p_target);
+    const double q_close = gamma * p_target;
+    for (int s = 0; s < k; ++s) {
+        const int idx = (int)(rng() % (unsigned)total_edges);
+        const double r = to_double(rng());
+        if (edges[idx] && r < q_open)        { edges[idx] = 0; }
+        else if (!edges[idx] && r < q_close) { edges[idx] = 1; }
+    }
+}
+
+static void init_walkers_qp(std::vector<int32_t>& pos,
+                            const QPGraph& g,
+                            const std::vector<uint8_t>& edges,
+                            int N, RNG& rng) {
+    std::vector<int> valid;
+    valid.reserve(g.num_sites);
+    for (int s = 0; s < g.num_sites; ++s) {
+        bool open = false;
+        for (const auto& ie : g.incidence[s])
+            if (edges[ie.first]) { open = true; break; }
+        if (open) valid.push_back(s);
+    }
+    if (valid.empty())
+        throw std::runtime_error("No valid start nodes (all sites isolated). Try larger p.");
+    const unsigned nv = (unsigned)valid.size();
+    for (int a = 0; a < N; ++a) pos[a] = valid[rng() % nv];
+}
+
+static void walkers_step_qp(std::vector<int32_t>& pos,
+                            std::vector<double>& wdx,
+                            std::vector<double>& wdy,
+                            const QPGraph& g,
+                            const std::vector<uint8_t>& edges,
+                            int N, RNG& rng) {
+    std::vector<std::pair<int,int>> open; // (edge_index, other_site)
+    for (int a = 0; a < N; ++a) {
+        const int s = pos[a];
+        open.clear();
+        for (const auto& ie : g.incidence[s])
+            if (edges[ie.first]) open.push_back(ie);
+        const int k = (int)open.size();
+        if (k == 0) continue;
+        const int pick = (int)(rng() % (unsigned)k);
+        const int other = open[pick].second;
+        wdx[a] += g.x[other] - g.x[s];
+        wdy[a] += g.y[other] - g.y[s];
+        pos[a] = other;
+    }
+}
+
+static double sample_msd_t0_d(const std::vector<double>& wdx,
+                              const std::vector<double>& wdy, int N) {
+    double s = 0.0;
+    for (int a = 0; a < N; ++a) s += wdx[a] * wdx[a] + wdy[a] * wdy[a];
+    return s / N;
 }
 
 // Traditional MSD from t=0: mean over particles of (wdx^2 + wdy^2)
@@ -915,6 +1027,33 @@ static void save_emsd(const std::vector<std::pair<int64_t,double> >& data,
     std::cerr << "[emsd] saved " << fname << "\n";
 }
 
+static void save_emsd_qp(const std::vector<std::pair<int64_t,double> >& data,
+                         const Combo& c, int run_idx,
+                         int num_sites, int num_edges) {
+    char tagbuf[256];
+    std::snprintf(tagbuf, sizeof(tagbuf),
+        "qp_p%.3f_tau%d_gamma%d_run%02d", c.p, c.flip_every, c.gamma, run_idx + 1);
+    const std::string fname =
+        g_out_dir_emsd + "/EMSD_localmc_qp_" + tagbuf + ".txt";
+    std::ofstream f(fname);
+    if (!f.is_open()) { std::cerr << "[error] cannot open " << fname << "\n"; return; }
+    char buf[256];
+    f << "# Ensemble MSD (single origin t=0) -- dynamic quasiperiodic, LOCAL MC, natural boundary (no PBC)\n";
+    std::snprintf(buf, sizeof(buf),
+        "# sites=%d, edges=%d, p=%.3f, tau_update=%d, gamma=%d, run=%d\n",
+        num_sites, num_edges, c.p, c.flip_every, c.gamma, run_idx + 1);
+    f << buf;
+    std::snprintf(buf, sizeof(buf),
+        "# N_PARTICLES=%d, MAX_TIME=%lld\n", g_n_particles, (long long)g_max_time);
+    f << buf;
+    f << "# t  MSD_all\n";
+    for (std::size_t i = 0; i < data.size(); ++i) {
+        std::snprintf(buf, sizeof(buf), "%12lld %.12e\n",
+                      (long long)data[i].first, data[i].second);
+        f << buf;
+    }
+    std::cerr << "[emsd] saved " << fname << "\n";
+}
 // ======================================================================
 // Main simulation
 // ======================================================================
@@ -1052,6 +1191,50 @@ static void simulate_one_run(const Combo& c, int run_idx) {
 }
 
 // ======================================================================
+// Quasiperiodic simulation (EMSD only)
+// ======================================================================
+static void simulate_one_run_qp(const Combo& c, int run_idx) {
+    const QPGraph g = load_qp(c.qp_path);
+    const int N = g_n_particles;
+    const int total_edges = g.num_edges;
+    const double n_update_mean =
+        (c.flip_every > 0) ? static_cast<double>(total_edges) / c.flip_every : 0.0;
+    fprintf(stderr, "[info] quasiperiodic: %d sites, %d edges, n_update_mean=%.3f per step\n",
+            g.num_sites, g.num_edges, n_update_mean);
+
+    const std::vector<int64_t> sample_times =
+        build_sample_times(g_max_time, g_linear_cutoff, g_n_log_samples);
+
+    const uint64_t seed = build_run_seed(c, run_idx);
+    RNG rng(seed);
+    fprintf(stderr, "[run %d] seed=%llu\n", run_idx + 1, (unsigned long long)seed);
+
+    auto edges = build_edges_qp(g, c.p, rng);
+
+    std::vector<int32_t> pos(N);
+    std::vector<double>  wdx(N, 0.0), wdy(N, 0.0);
+    init_walkers_qp(pos, g, edges, N, rng);
+
+    std::unordered_set<int64_t> emsd_sample_set;
+    for (std::size_t i = 0; i < sample_times.size(); ++i)
+        emsd_sample_set.insert(sample_times[i]);
+    std::vector<std::pair<int64_t,double> > emsd_data;
+    emsd_data.reserve(sample_times.size() + 1);
+    emsd_data.push_back(std::make_pair((int64_t)0, 0.0));
+
+    for (int64_t t = 1; t <= g_max_time; ++t) {
+        if (n_update_mean > 0.0)
+            local_mc_update_qp(edges, total_edges, n_update_mean, c.p, c.gamma, rng);
+        walkers_step_qp(pos, wdx, wdy, g, edges, N, rng);
+        if (emsd_sample_set.count(t))
+            emsd_data.push_back(std::make_pair(t, sample_msd_t0_d(wdx, wdy, N)));
+    }
+
+    ensure_dirs();
+    save_emsd_qp(emsd_data, c, run_idx, g.num_sites, g.num_edges);
+}
+
+// ======================================================================
 // main  — CLI argument parser
 // ======================================================================
 static void print_usage(const char* prog) {
@@ -1066,6 +1249,7 @@ static void print_usage(const char* prog) {
         "  --run RUN      run index (1-based, used in output filename and seed)\n"
         "\n"
         "Optional:\n"
+        "  --input FILE.qp  run on a quasiperiodic lattice (.qp); EMSD only, no PBC\n"
         "  --mode NAME    mode label for output filename (default: custom)\n"
         "  --max-time T   total simulation steps (default: 100000000)\n"
         "  --linear-cutoff C  record every step for t<=C, log-spaced after (default: 256)\n"
@@ -1126,6 +1310,7 @@ int main(int argc, char* argv[]) {
         else if (a == "--tau")         { c.flip_every = std::atoi(next()); got_tau  = true; }
         else if (a == "--gamma")       { c.gamma      = std::atoi(next()); got_gamma= true; }
         else if (a == "--run")         { run_idx      = std::atoi(next()) - 1; got_run = true; }
+        else if (a == "--input")       { c.qp_path = next(); c.quasiperiodic = true; }
         else if (a == "--mode")        { mode_name_storage = next(); }
         else if (a == "--max-time")       { g_max_time       = std::atoll(next()); }
         else if (a == "--linear-cutoff")  { g_linear_cutoff  = std::atoll(next()); }
@@ -1164,7 +1349,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Validate required args
-    if (!got_m || !got_p || !got_tau || !got_gamma || !got_run) {
+    if ((!got_m && !c.quasiperiodic) || !got_p || !got_tau || !got_gamma || !got_run) {
         fprintf(stderr, "[error] missing required arguments.\n");
         print_usage(argv[0]);
         return 1;
@@ -1185,6 +1370,11 @@ int main(int argc, char* argv[]) {
     if (g_do_sogs)
         fprintf(stderr, "[info] out_sogs=%s\n", g_out_dir_sogs.c_str());
 
+    if (c.quasiperiodic && (g_do_mmsd || g_do_gs || g_do_sogs)) {
+        fprintf(stderr, "MMSD/Gs not supported for quasiperiodic lattices in this version\n");
+        return 1;
+    }
+    if (c.quasiperiodic) { simulate_one_run_qp(c, run_idx); return 0; }
     simulate_one_run(c, run_idx);
     return 0;
 }
