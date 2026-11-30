@@ -279,6 +279,8 @@ static QPGraph load_qp(const std::string& path) {
     QPGraph g;
     f >> g.num_sites >> g.num_edges;
     if (!f) throw std::runtime_error("malformed .qp header: " + path);
+    if (g.num_sites < 0 || g.num_edges < 0)
+        throw std::runtime_error("malformed .qp header (negative counts): " + path);
     g.x.resize(g.num_sites);
     g.y.resize(g.num_sites);
     for (int i = 0; i < g.num_sites; ++i) f >> g.x[i] >> g.y[i];
@@ -1034,7 +1036,7 @@ static void save_emsd_qp(const std::vector<std::pair<int64_t,double> >& data,
     std::snprintf(tagbuf, sizeof(tagbuf),
         "qp_p%.3f_tau%d_gamma%d_run%02d", c.p, c.flip_every, c.gamma, run_idx + 1);
     const std::string fname =
-        g_out_dir_emsd + "/EMSD_localmc_qp_" + tagbuf + ".txt";
+        g_out_dir_emsd + "/EMSD_localmc_" + tagbuf + ".txt";
     std::ofstream f(fname);
     if (!f.is_open()) { std::cerr << "[error] cannot open " << fname << "\n"; return; }
     char buf[256];
@@ -1371,7 +1373,7 @@ int main(int argc, char* argv[]) {
         fprintf(stderr, "[info] out_sogs=%s\n", g_out_dir_sogs.c_str());
 
     if (c.quasiperiodic && (g_do_mmsd || g_do_gs || g_do_sogs)) {
-        fprintf(stderr, "MMSD/Gs not supported for quasiperiodic lattices in this version\n");
+        fprintf(stderr, "MMSD/Gs/SoGs not supported for quasiperiodic lattices in this version\n");
         return 1;
     }
     if (c.quasiperiodic) { simulate_one_run_qp(c, run_idx); return 0; }
