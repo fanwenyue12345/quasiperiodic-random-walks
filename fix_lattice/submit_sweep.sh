@@ -1,6 +1,9 @@
 #!/bin/bash
 # submit_sweep.sh — Reflect BC LP submitter
 # 仅保留 L 与 p 组合全扫
+#
+# Quasiperiodic example (run the executable directly on a .qp lattice):
+#   lattice_increment --input lattice.qp --p <p> --steps <N> --walkers <W> --lattices <L>
 
 set -euo pipefail
 

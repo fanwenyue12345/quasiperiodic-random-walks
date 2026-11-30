@@ -13,6 +13,7 @@
 #include <iostream>
 #include <ostream>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 Lattice square_lattice(const std::uint32_t m, const std::uint32_t n, const double p, const bool periodic,
@@ -66,16 +67,17 @@ Lattice square_lattice(const std::uint32_t m, const std::uint32_t n, const doubl
             }
         }
     }
-    return {m, n, lattice};
+    return {m, n, periodic, lattice};
 }
 
 
 void print_edgelist(const Graph &lattice) {
     for (std::size_t vertex_index = 0; vertex_index < lattice.size(); ++vertex_index) {
         const Vertex &vertex = lattice[vertex_index];
-        printf("(%i %i): (", vertex.x, vertex.y);
-        for (std::uint32_t i = 0; i < vertex.neighbor_count; i++) {
-            printf("(%i %i),", lattice[vertex.neighbor_indices[i]].x, lattice[vertex.neighbor_indices[i]].y);
+        printf("(%g %g): (", vertex.x, vertex.y);
+        for (std::uint32_t i = 0; i < vertex.neighbor_count(); i++) {
+            printf("(%g %g),", lattice[vertex.neighbor_indices[i]].x,
+                   lattice[vertex.neighbor_indices[i]].y);
         }
         printf(")\n");
     }
@@ -86,7 +88,7 @@ std::uint32_t order(const Graph &lattice) { return lattice.size(); }
 std::uint32_t size(const Graph &lattice) {
     std::uint32_t size = 0;
     for (const auto &v: lattice) {
-        size += v.neighbor_count;
+        size += v.neighbor_count();
     }
     return size / 2;
 }
@@ -94,7 +96,7 @@ std::uint32_t size(const Graph &lattice) {
 std::uint32_t size(const Graph &lattice, const std::vector<std::uint32_t> &nbunch) {
     std::uint32_t size = 0;
     for (const auto &vi: nbunch) {
-        size += lattice[vi].neighbor_count;
+        size += lattice[vi].neighbor_count();
     }
     return size / 2;
 }
@@ -112,7 +114,7 @@ std::vector<std::vector<std::uint32_t> > bfs(const Graph &lattice) {
         visited[i] = true;
         for (; !queue.empty(); queue.pop_front()) {
             const std::uint32_t u = queue.front();
-            for (std::uint32_t j = 0; j < lattice[u].neighbor_count; j++) {
+            for (std::uint32_t j = 0; j < lattice[u].neighbor_count(); j++) {
                 auto v = lattice[u].neighbor_indices[j];
                 if (visited[v]) continue;
                 queue.push_back(v);
@@ -138,7 +140,7 @@ std::vector<std::uint32_t> bfs(const Graph &lattice, const std::uint32_t start) 
     visited[start] = true;
     for (; !queue.empty(); queue.pop_front()) {
         const std::uint32_t u = queue.front();
-        for (std::uint32_t j = 0; j < lattice[u].neighbor_count; j++) {
+        for (std::uint32_t j = 0; j < lattice[u].neighbor_count(); j++) {
             auto v = lattice[u].neighbor_indices[j];
             if (visited[v]) continue;
             queue.push_back(v);
@@ -155,7 +157,7 @@ void write_lattice(const Lattice &lattice, const std::string &filename) {
     ofs << lattice.m << ' ' << lattice.n << std::endl;
     for (std::uint32_t i = 0; i < lattice.graph.size(); i++) {
         const Vertex &u = lattice.graph[i];
-        for (std::uint8_t b = 0; b < u.neighbor_count; b++) {
+        for (std::uint32_t b = 0; b < u.neighbor_count(); b++) {
             const std::uint32_t j = u.neighbor_indices[b];
             if (i > j) continue;
             ofs << i << ' ' << j << std::endl;
@@ -185,5 +187,35 @@ Lattice read_lattice(const std::string &filename) {
         add_edge(graph, u, v);
     }
     file.close();
-    return {m, n, graph};
+    return {m, n, false, graph};
+}
+
+Lattice quasiperiodic_lattice(const std::string &path, const double p, std::mt19937 &gen) {
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("cannot open .qp file: " + path);
+    std::uint32_t num_sites = 0;
+    std::uint32_t num_edges = 0;
+    file >> num_sites >> num_edges;
+    if (!file) throw std::runtime_error("malformed .qp header: " + path);
+
+    Graph graph(num_sites);
+    for (std::uint32_t i = 0; i < num_sites; i++) {
+        double x = 0.0, y = 0.0;
+        file >> x >> y;
+        graph[i] = Vertex(x, y);
+    }
+    if (!file) throw std::runtime_error("malformed .qp coordinates: " + path);
+
+    std::uniform_real_distribution<double> bond_dist(0.0, 1.0);
+    for (std::uint32_t e = 0; e < num_edges; e++) {
+        std::uint32_t u = 0, v = 0;
+        file >> u >> v;
+        if (!file) throw std::runtime_error("malformed .qp edge list: " + path);
+        if (u >= num_sites || v >= num_sites)
+            throw std::runtime_error("edge index out of range in .qp file: " + path);
+        if (bond_dist(gen) <= p) add_edge(graph, u, v);
+    }
+    file.close();
+    // m,n carry the site count as a box-size placeholder; periodic=false => no PBC.
+    return {num_sites, num_sites, false, graph};
 }
