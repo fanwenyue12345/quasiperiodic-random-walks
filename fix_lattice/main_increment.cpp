@@ -186,6 +186,7 @@ int main(const int argc, char **argv) {
     bool has_input_stem = false;
     std::vector<std::string> qp_files;   // one or more .qp topology files
     bool quasiperiodic = false;
+    bool has_p = false;
     std::uint32_t linear_cutoff = 256;
     std::uint32_t log_samples = 400;
     std::uint32_t num_lattices = 1;
@@ -227,6 +228,7 @@ int main(const int argc, char **argv) {
                 }
             } else if (arg == "--p") {
                 p = std::stod(require_value(index, arg));
+                has_p = true;
             } else if (arg == "-s" || arg == "--steps") {
                 steps = std::stoull(require_value(index, arg));
                 has_steps = true;
@@ -296,6 +298,10 @@ int main(const int argc, char **argv) {
     }
     if (quasiperiodic && !has_steps) {
         std::cerr << "quasiperiodic input requires --steps" << std::endl;
+        return 1;
+    }
+    if (quasiperiodic && !has_p) {
+        std::cerr << "quasiperiodic input requires --p" << std::endl;
         return 1;
     }
 
