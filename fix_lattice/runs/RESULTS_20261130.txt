@@ -1,0 +1,61 @@
+2026-11-30 圆形准周期晶格探索实验：结果索引
+
+归档范围
+按用户要求保存本次已经完成的准周期实验结果。所有路径相对本文件所在目录。
+原始输出、运行日志、参数清单、输入晶格、派生数据、PNG图片和复现脚本一并保留。
+压缩包是这些文件的副本，不重复提交；编译产物、字体缓存和已排除的四方对照不纳入本归档。
+
+共同参数
+同一个有限圆形拓扑：5342个格点、10527条潜在无向边，单位边长，无PBC。
+生成器NSides=21；实际输入有21种无向边方向，并非标准五向Penrose晶格。
+每组64个粒子、1000000步；每个条件一份静态断键实现或一条动态网络历史。
+p为保留/开放概率。静态seed=7；动态seed-base=7，实际种子见各manifest.json。
+动态tau=1000和10000，gamma=1；全网每步平均E/tau次选边更新尝试。
+拓扑SHA256：0f7f1702e998951c78ade304cd92b24cb89054fa0e1231bea256aefafe81b3c7
+
+实验目录
+qp_demo_p038_20261130/   p=0.38：静态、动态tau=1000、动态tau=10000
+qp_demo_20261130/        p=0.50：静态、动态tau=1000、动态tau=10000
+qp_demo_p070_20261130/   p=0.70：静态、动态tau=1000、动态tau=10000
+
+每个实验目录中的主要文件
+  figures/qp_msd_alpha.png             静态/动态MSD和alpha主图，600dpi
+  figures/alpha_window_sensitivity.png  alpha计算窗口敏感性，600dpi
+  qp_static.dat                       静态原始输出
+  qp_dynamic_tau*/emsd_all_localmc_rbc/ 动态原始输出（目录名为历史命名）
+  derived/                            对数分箱MSD和各窗口alpha数据
+  manifest.json                       实际运行命令、参数、种子、退出码及原始数据哈希
+  analysis_summary.json               分析参数和数值摘要
+  figure_contract.txt、结果说明.txt     观测量定义、计算方法、物理解释和局限
+  run_demo.py、analyze_demo.py          运行及分析脚本
+  checksums.sha256                    本次归档文件的SHA256（路径相对此实验目录）
+
+晶格可视化与核验：qp_geometry_20261130/
+  figures/qp_bond_fragments.png        完整拓扑及p=0.38/0.50/0.70静态断键图，600dpi
+  figures/qp_bond_fragments_zoom.png   同一中心区域放大图，600dpi
+  figures/*_preview.png               150dpi预览
+  snapshots/                         全图、实际静态断键图和连通分量标签
+  snapshot_manifest.json             原程序重建方法、种子、源码及快照哈希
+  component_stats.json               连通分量统计（包含孤点）
+  audit_geometry.py、geometry_audit.json 平面嵌入检查脚本与结果
+  export_static_graphs.cpp、dump_graphs.py 静态网络重建工具
+  plot_geometry.py、figure_metadata.json  绘图脚本与图片规格
+  说明.txt                           数据来源、图例、tau定义和解释范围
+  checksums.sha256                    本次归档文件的SHA256
+
+分析口径与限制
+静态使用非重叠时间块的增量MSD；动态使用t=0单起点系综MSD，不能忽略平均口径差异。
+alpha是log(MSD)对log(t)的局部拟合斜率：先按0.1dex分箱，再用0.8dex完整对称窗口拟合；
+另提供0.6/1.0dex窗口敏感性。窗口敏感性不是置信区间，曲线没有独立样本误差带。
+64个动态粒子共享一条网络历史，不等于64份独立网络样本。
+长时间平台受有限尺寸或有限团簇限制；三个p不构成对临界概率的估计。
+静态断键快照不是动态网络某时刻的状态。
+几何核验针对当前实际输入，不构成对无限准周期性的数学证明或生成器所有参数的保证。
+
+复现与读取
+直接查看PNG和文本数据不需要运行模拟。Python分析需要NumPy、Matplotlib；几何核验还需要SciPy。
+运行脚本使用自身位置定位仓库；重新运行run_demo.py会覆盖同目录结果，请先复制归档或保留Git版本。
+原始manifest及分析摘要中的绝对路径按实际运行环境保留，未改写历史来源记录。
+在不同位置重新分析旧数据时，需要将这些路径映射到当前仓库；重新运行run_demo.py会写入新路径。
+静态网络精确重建使用原C++随机数实现，编译器信息及命令见snapshot_manifest.json。
+各目录的checksums.sha256覆盖当前归档文件，不包含校验表自身、压缩包、缓存和编译产物。

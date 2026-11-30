@@ -1,0 +1,255 @@
+{
+  "p": 0.38,
+  "topology_sha256_verified": true,
+  "cases": [
+    {
+      "id": "qp_static",
+      "checks": {
+        "finite_all_columns": true,
+        "nonnegative_msd": true,
+        "strictly_increasing_time": true,
+        "ends_at_requested_time": true,
+        "output_sha256_matches_manifest": true,
+        "exit_zero": true
+      },
+      "rows": 1456,
+      "time_range": [
+        1.0,
+        1000000.0
+      ],
+      "raw_msd_median_t1e5_to1e6": 9.511125,
+      "raw_msd_t1e6": 11.2487,
+      "coarse_raw_loglog_fits": [
+        {
+          "range_inclusive": [
+            10,
+            100
+          ],
+          "alpha": 0.3746093312448768,
+          "rmse_log10_msd": 0.01035242832128205,
+          "n_points": 91,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            100,
+            1000
+          ],
+          "alpha": 0.18702939765088905,
+          "rmse_log10_msd": 0.009887799767186758,
+          "n_points": 355,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            1000,
+            10000
+          ],
+          "alpha": 0.013958197106502404,
+          "rmse_log10_msd": 0.008359766193567049,
+          "n_points": 335,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            10000,
+            100000
+          ],
+          "alpha": -0.0034051743439993455,
+          "rmse_log10_msd": 0.020092268134008315,
+          "n_points": 334,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            100000,
+            1000000
+          ],
+          "alpha": -0.05078713594112226,
+          "rmse_log10_msd": 0.061823202563347335,
+          "n_points": 334,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        }
+      ],
+      "alpha_0_8dex_center_range": [
+        3.0,
+        282202.589679
+      ]
+    },
+    {
+      "id": "qp_dynamic_tau1000",
+      "checks": {
+        "finite_all_columns": true,
+        "nonnegative_msd": true,
+        "strictly_increasing_time": true,
+        "ends_at_requested_time": true,
+        "output_sha256_matches_manifest": true,
+        "exit_zero": true
+      },
+      "rows": 1457,
+      "time_range": [
+        0.0,
+        1000000.0
+      ],
+      "raw_msd_median_t1e5_to1e6": 1264.260722599,
+      "raw_msd_t1e6": 1126.909108886,
+      "coarse_raw_loglog_fits": [
+        {
+          "range_inclusive": [
+            10,
+            100
+          ],
+          "alpha": 0.29842306921839146,
+          "rmse_log10_msd": 0.05969696399232292,
+          "n_points": 91,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            100,
+            1000
+          ],
+          "alpha": 0.6228630729432026,
+          "rmse_log10_msd": 0.05400730698856434,
+          "n_points": 355,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            1000,
+            10000
+          ],
+          "alpha": 0.7306019925465721,
+          "rmse_log10_msd": 0.032445849599167735,
+          "n_points": 335,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            10000,
+            100000
+          ],
+          "alpha": 0.7693622996242444,
+          "rmse_log10_msd": 0.04187594505548826,
+          "n_points": 334,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            100000,
+            1000000
+          ],
+          "alpha": -0.008502314096726159,
+          "rmse_log10_msd": 0.03700068920468992,
+          "n_points": 334,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        }
+      ],
+      "alpha_0_8dex_center_range": [
+        3.0,
+        282202.589679
+      ]
+    },
+    {
+      "id": "qp_dynamic_tau10000",
+      "checks": {
+        "finite_all_columns": true,
+        "nonnegative_msd": true,
+        "strictly_increasing_time": true,
+        "ends_at_requested_time": true,
+        "output_sha256_matches_manifest": true,
+        "exit_zero": true
+      },
+      "rows": 1457,
+      "time_range": [
+        0.0,
+        1000000.0
+      ],
+      "raw_msd_median_t1e5_to1e6": 852.866328336,
+      "raw_msd_t1e6": 1422.384144757,
+      "coarse_raw_loglog_fits": [
+        {
+          "range_inclusive": [
+            10,
+            100
+          ],
+          "alpha": 0.3715847558185604,
+          "rmse_log10_msd": 0.04415232770342271,
+          "n_points": 91,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            100,
+            1000
+          ],
+          "alpha": 0.18525026580808562,
+          "rmse_log10_msd": 0.04597423915563258,
+          "n_points": 355,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            1000,
+            10000
+          ],
+          "alpha": 0.5939985282061885,
+          "rmse_log10_msd": 0.046515374758324624,
+          "n_points": 335,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            10000,
+            100000
+          ],
+          "alpha": 0.7593349484243415,
+          "rmse_log10_msd": 0.026272467183497003,
+          "n_points": 334,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        },
+        {
+          "range_inclusive": [
+            100000,
+            1000000
+          ],
+          "alpha": 0.6662011705006966,
+          "rmse_log10_msd": 0.04138744229087263,
+          "n_points": 334,
+          "method": "OLS on raw saved positive samples; descriptive slope, not the binned finite-window alpha plotted"
+        }
+      ],
+      "alpha_0_8dex_center_range": [
+        3.0,
+        282202.589679
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "file": "figures/alpha_window_sensitivity.png",
+      "pixels": [
+        7200,
+        2280
+      ],
+      "dpi": [
+        599.9988,
+        599.9988
+      ],
+      "sha256": "f313e5636b0b7df561d83dab3e347735267e25180b018b2ab343de250a7381bb"
+    },
+    {
+      "file": "figures/qp_msd_alpha.png",
+      "pixels": [
+        5640,
+        4020
+      ],
+      "dpi": [
+        599.9988,
+        599.9988
+      ],
+      "sha256": "465557664ca7914f09d026b7e870bbce8c5aed7078e75ce0e294707a8c35a6db"
+    }
+  ],
+  "visual_inspection": "Both PNGs inspected: correct p=0.38, readable labels, no overlapping labels or clipped curves."
+}

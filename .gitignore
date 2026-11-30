@@ -4,8 +4,17 @@ build/
 # Local backup snapshot
 alan.zip
 
-# Generated simulation run outputs
-fix_lattice/runs/
+# Generated simulation run outputs; explicitly archived 2026-11-30 results below.
+fix_lattice/runs/*
+!fix_lattice/runs/RESULTS_20261130.txt
+!fix_lattice/runs/qp_demo_20261130/
+!fix_lattice/runs/qp_demo_p038_20261130/
+!fix_lattice/runs/qp_demo_p070_20261130/
+!fix_lattice/runs/qp_geometry_20261130/
+fix_lattice/runs/**/.mplconfig/
+fix_lattice/runs/**/*.zip
+fix_lattice/runs/**/excluded_comparison/
+fix_lattice/runs/qp_geometry_20261130/export_static_graphs
 
 # Python
 __pycache__/

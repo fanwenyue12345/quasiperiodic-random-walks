@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "source": "snapshots/full.qp",
+  "source_sha256": "0f7f1702e998951c78ade304cd92b24cb89054fa0e1231bea256aefafe81b3c7",
+  "script_sha256": "cd852a9852d81ab29a148452bef825a6af3d9e9d1c54f09b7d53a5bb83a75673",
+  "numpy_version": "1.26.4",
+  "scipy_version": "1.10.1",
+  "tolerances": {
+    "coordinate_distance_and_unit_length": 1e-09,
+    "endpoint_parameter": 1e-09,
+    "parallel_cross_product": 1e-10,
+    "face_area": 1e-10,
+    "angle_rounding_decimal_places": 5
+  },
+  "methods": [
+    "Parse the existing QP coordinates and undirected edges without changing either.",
+    "Check duplicate edges, self-loops, coordinate proximity, and graph components.",
+    "Sort neighbors by angle and walk all directed half-edges, keeping each face on the left.",
+    "Count signed-area faces; test Euler identity, four sides, unit edge lengths, and equal diagonal midpoints.",
+    "Use edge-midpoint KD-tree candidates then segment orientation/parameter tests for nonadjacent intersections and overlap.",
+    "Use node KD-tree candidates and point-to-line tests for edges passing through other nodes.",
+    "Count distinct undirected edge angles modulo 180 degrees after rounding to five decimal places."
+  ],
+  "scope": [
+    "Checks this specific finite input embedding only; does not alter or regenerate it.",
+    "No evidence of internal holes, crossing edges, or malformed rhombus faces was found when the checks pass.",
+    "This is not a mathematical proof of quasiperiodicity or exact global rotational symmetry.",
+    "This does not validate the Julia generator for all random centers, numerical precision choices, Alpha_Value values, or NSides values.",
+    "The checks do not audit walker dynamics, bond-update dynamics, or MSD analysis."
+  ],
+  "results": {
+    "sites": 5342,
+    "edges": 10527,
+    "self_loops": 0,
+    "duplicate_undirected_edges": 0,
+    "near_duplicate_coordinate_pairs": 0,
+    "connected_components": 1,
+    "component_sizes": [
+      5342
+    ],
+    "directed_edges_covered": 21054,
+    "faces_including_outer": 5187,
+    "bounded_face_size_counts": {
+      "4": 5186
+    },
+    "outer_faces": [
+      {
+        "boundary_edges": 310,
+        "signed_area": -4078.708648913686
+      }
+    ],
+    "zero_area_faces": 0,
+    "euler_sites_minus_edges_plus_faces": 2,
+    "quadrilateral_opposite_corner_sum_max_error": 1.432144669219779e-14,
+    "edge_length_min": 0.9999999999999947,
+    "edge_length_max": 1.0000000000000062,
+    "candidate_nonadjacent_edge_pairs": 15222,
+    "proper_nonadjacent_crossings": 0,
+    "nonadjacent_contacts_including_crossings": 0,
+    "collinear_edge_overlaps": 0,
+    "edges_passing_through_other_nodes": 0,
+    "undirected_angle_count": 21,
+    "undirected_angles_degrees_rounded_5dp": [
+      0.0,
+      8.57143,
+      17.14286,
+      25.71429,
+      34.28571,
+      42.85714,
+      51.42857,
+      60.0,
+      68.57143,
+      77.14286,
+      85.71429,
+      94.28571,
+      102.85714,
+      111.42857,
+      120.0,
+      128.57143,
+      137.14286,
+      145.71429,
+      154.28571,
+      162.85714,
+      171.42857
+    ],
+    "edge_counts_per_angle": [
+      502,
+      498,
+      517,
+      512,
+      479,
+      509,
+      482,
+      513,
+      506,
+      507,
+      494,
+      510,
+      484,
+      505,
+      499,
+      514,
+      511,
+      510,
+      485,
+      490,
+      500
+    ],
+    "passes_finite_unit_rhombus_patch_checks": true
+  }
+}

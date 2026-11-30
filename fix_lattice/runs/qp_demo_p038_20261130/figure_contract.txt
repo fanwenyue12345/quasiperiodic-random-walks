@@ -1,0 +1,48 @@
+圆形准周期格点 demo：图像与数据约定
+
+问题：固定随机键与缓慢更新随机键的位移尺度如何随时间变化？局部有效斜率对平滑窗口是否敏感？
+数据：manifest.json 中 geometry == qp 的三组；同一有限圆形QP拓扑；p=0.38，T=10^6，64粒子，单run。
+动态 gamma=1，tau=1000/10000；静态一份键占据实现。未纳入任何square结果。
+原始文件：
+  qp_static: /Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p038_20261130/qp_static.dat
+    sha256=662b2db0c9181515b4b9101a1f079e42fd69d410e4a06c48a91b4f20209faec9
+  qp_dynamic_tau1000: /Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p038_20261130/qp_dynamic_tau1000/emsd_all_localmc_rbc/EMSD_localmc_qp_p0.380_tau1000_gamma1_run01.txt
+    sha256=45af05610ecbc461a2d87512e5f6aa108880a73b7ac1e4183a6b17e8e66217fc
+  qp_dynamic_tau10000: /Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p038_20261130/qp_dynamic_tau10000/emsd_all_localmc_rbc/EMSD_localmc_qp_p0.380_tau10000_gamma1_run01.txt
+    sha256=d847d2d04db15c1bc179e9d7dd99abd85cc53c553a8cf6f6785aca24b681e2f6
+
+观测量：静态 M_inc(dt)=mean_[walker,k] |r((k+1)dt)-r(k dt)|^2，使用不重叠区间；
+动态 M_E(t)=mean_walker |r(t)-r(0)|^2。所有动态walker共享同一网络历史。
+静态文件自带的error列没有用于本图，也没有解释为独立样本误差；只使用前两列。
+横轴：静态为滞后dt，动态为从初始时刻起的t；单位均是每个walker一次步进机会。
+MSD纵轴：平方位移，以源图坐标的长度平方计；log-log显示。有限边界，不做PBC展开。
+曲线：灰色固定键；蓝色实线tau=1000；棕色虚线tau=10000；各图颜色固定。
+淡线是原始MSD，深线是0.1 dex对数时间箱的MSD算术均值；无外推、无单调化。
+
+分箱：在log10(t)上用0.1等宽箱，左闭右开，最后一箱包括右端点；空箱略去。
+箱的横坐标 t_j=10^mean(log10(t_i))，纵坐标 M_j=mean(M_i)。保存每箱原始时刻数。
+t=0从对数坐标中排除；不向零MSD添加epsilon。均值非正的箱仅不进入斜率拟合。
+
+有效斜率：理论定义 alpha=d ln M/d ln t；图中是有限窗口估计，不是精确导数。
+令x_j=log10(t_j)，y_j=log10(M_j)。在每个中心x0的[x0-W/2,x0+W/2]内，
+对y=a+alpha*x做等权OLS；alpha=sum[(x-xbar)(y-ybar)]/sum[(x-xbar)^2]。
+主图W=0.8 dex；敏感性图W=0.6、0.8、1.0 dex，线型依次为点线、实线、虚线。
+窗口必须完全位于已观测分箱中心的域内，且至少5个正MSD箱；边缘不做单边拟合、不外推。
+输出的RMSE=sqrt(mean[(y-a-alpha*x)^2])，单位log10(MSD)，仅描述拟合残差。
+导出alpha表同时给出窗口边界、实际拟合点范围、箱数、截距；不是置信区间。
+alpha保留负值及大于1的值；参考水平线为0与1。图像不会将负斜率裁为0。
+
+物理含义：alpha接近1表示该时间窗口近似线性MSD增长；接近0表示该窗口增长变慢/趋平台。
+有限圆上位移有界，平台可源于有限尺寸；静态还受固定连通分支约束。
+64粒子的单run EMSD可能回落，局部负alpha可来自波动，不能据此声明新的负扩散指数。
+静态增量MSD与动态EMSD的起点平均不同，曲线差异不能全部归因为键更新。
+p=0.38是本次参数选择，不是已验证的QP渗流阈值。
+
+限制：单拓扑单run没有拓扑/独立网络历史重复；相邻时刻数据相关，动态粒子共享网络历史。
+更密集时间采样、分箱和更长轨迹不会自动提供更多独立run。未绘制SEM或置信带。
+回归RMSE、窗口敏感性、曲线波动均不能冒充统计误差；本结果支持演示趋势，不支持普适指数测量。
+长滞后静态增量的区间数减少，均值也会更不稳定；应结合原始曲线检查。
+
+复现：/Users/fanwenyue/opt/miniconda3/bin/python /Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p038_20261130/analyze_demo.py
+输出：figures/qp_msd_alpha.png；figures/alpha_window_sensitivity.png；derived中的分箱和斜率表；analysis_summary.json。
+图像：PNG，600 dpi，serif/STIX数学字体，1.8 pt数据线及坐标框，无网格；宽度补偿s=1。

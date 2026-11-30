@@ -289,3 +289,10 @@ Notes:
 - v1 limitation: the directional `Gs` (static `--gs`) and multi-origin / single-origin
   statistics (dynamic `--do-mmsd` / `--do-gs` / `--do-sogs`) are square-lattice only.
   Requesting them with a `.qp` input exits with an error.
+
+The explicitly archived [2026-11-30 exploratory results](fix_lattice/runs/RESULTS_20261130.txt)
+include `p = 0.38, 0.50, 0.70`, frozen networks and dynamic `tau = 1000, 10000`,
+with 64 walkers and one million steps per condition on the same 5342-site patch.
+Raw outputs, MSD/alpha figures, static bond snapshots, geometry checks and
+reproduction scripts are saved together. These are single-realization demos,
+not an estimate of the percolation threshold or independent-sample error bars.

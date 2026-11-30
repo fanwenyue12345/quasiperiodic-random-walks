@@ -64,8 +64,12 @@ dynamic_ref/build/gnu-linux/localmc_pbc --input lattice.qp --p 0.6 --tau 1000 --
 - **v1 scope limit:** directional `Gs` (static `--gs`) and multi/single-origin stats
   (dynamic `--do-mmsd` / `--do-gs` / `--do-sogs`) are square-lattice only; requesting them
   with a `.qp` input exits with an error. Extend here if you add quasiperiodic support.
-- **Derived data is not committed:** `lattice.qp` is gitignored (regenerate with
-  `convert_quasiperiodic.py`). Build dirs, run outputs, caches are also gitignored.
+- **Derived data is normally not committed:** root `lattice.qp` is gitignored
+  (regenerate with `convert_quasiperiodic.py`). Build dirs, new run outputs and
+  caches remain gitignored. At the user's explicit request, the four
+  `fix_lattice/runs/qp_*_20261130/` result directories listed in `.gitignore`
+  are archived, including their input snapshots, raw data and figures; see
+  `fix_lattice/runs/RESULTS_20261130.txt`. Do not add other generated runs by default.
 - For multiple quasiperiodic realizations (ensemble averaging), regenerate the `.jl`
   with different random centers to produce several `.qp` files, then pass several
   `--input a.qp --input b.qp ...` (static) which cycles across topologies via `--lattices`.

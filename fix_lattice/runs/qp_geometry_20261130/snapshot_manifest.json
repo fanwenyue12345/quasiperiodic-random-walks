@@ -1,0 +1,113 @@
+{
+  "purpose": "Exact reconstruction of the first static graph before walker random draws",
+  "scope": "Circular QP only; no new random topology and no simulation rerun",
+  "source_sha256": {
+    "fix_lattice/main_increment.cpp": "e586d8bf34774eda6ed6ea44a78d5f29e41119d835a59e450c6de1dac2b1ccf6",
+    "fix_lattice/lattice.cpp": "dac4485cc04143fd0f10618a5d5f93e48749b153e3a15a7bfa7b32605438f795",
+    "fix_lattice/lattice.h": "467e5e0dc7874782d9c4c05a3e56617661749e25bee230c201548734eb58295a"
+  },
+  "topology_sha256": "0f7f1702e998951c78ade304cd92b24cb89054fa0e1231bea256aefafe81b3c7",
+  "rng": "std::seed_seq{7}; std::mt19937 gen; gen.seed(sequence); reset separately for each p",
+  "production_loader": "fix_lattice/lattice.cpp::quasiperiodic_lattice",
+  "compile_command": [
+    "/usr/bin/clang++",
+    "-std=c++14",
+    "-O2",
+    "-I",
+    "/Users/fanwenyue/Desktop/alan/fix_lattice",
+    "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_geometry_20261130/export_static_graphs.cpp",
+    "/Users/fanwenyue/Desktop/alan/fix_lattice/lattice.cpp",
+    "-o",
+    "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_geometry_20261130/export_static_graphs"
+  ],
+  "compiler": "Apple clang version 17.0.0 (clang-1700.6.4.2)",
+  "diagnostic_cpp_sha256": "69720809283a47c0070082ee1ead6eaa0fbe3fb30269ce39713cf88e8b248667",
+  "diagnostic_binary_sha256": "806200c3d70db01c8203b82549eb9a9c4b65c35691ed63e22741f095fc1fa66d",
+  "driver_sha256": "6444e3bd23e3d24794f3cd3501469770a582b7329d7e496ae21b725e885d0aa2",
+  "qp_format": "N E; N x y double coordinates (node id is row index); E undirected i j edges with i<j",
+  "components_format": "Two integer columns: node_id component_rank; rank 0 largest; descending size then ascending minimum node id",
+  "all_component_counts_include_isolated_sites": true,
+  "edge_sets_nested_under_same_seed": true,
+  "note": "This reconstructs static first-lattice bond states only, not the dynamic networks. Serialized edge row order may differ; node IDs, coordinates and open edge sets are preserved.",
+  "snapshots": [
+    {
+      "stem": "full",
+      "p": 1.0,
+      "snapshot": "snapshots/full.qp",
+      "method": "byte-for-byte copy of original undiluted topology",
+      "sha256": "0f7f1702e998951c78ade304cd92b24cb89054fa0e1231bea256aefafe81b3c7"
+    },
+    {
+      "stem": "p038",
+      "p": 0.38,
+      "manifest": "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p038_20261130/manifest.json",
+      "manifest_sha256": "553dd3e4c800bbb8f849c52885b727d793bfd9b0f3c24109a45539ab68fa5a5b",
+      "log": "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p038_20261130/qp_static.log",
+      "log_sha256": "36919a06cf13f32f38d73dd3dacc9e430cef7ce448f89a6d85cf334b470f64c0",
+      "logged_sites": 5342,
+      "logged_open_edges": 3956,
+      "topology_sha256": "0f7f1702e998951c78ade304cd92b24cb89054fa0e1231bea256aefafe81b3c7",
+      "source_hashes_match": true,
+      "seed": 7,
+      "snapshot": "snapshots/p038.qp",
+      "sha256": "1f4aa836cd1a00744348da6d0f2d13ef656017768fbbb9b5510cb84b97034da5",
+      "command": [
+        "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_geometry_20261130/export_static_graphs",
+        "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_20261130/lattice.qp",
+        "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_geometry_20261130/snapshots/p038.qp",
+        "0.38"
+      ],
+      "program_stdout": "5342 3956",
+      "edge_count_matches_original_log": true,
+      "coordinates_and_node_ids_preserved": true
+    },
+    {
+      "stem": "p050",
+      "p": 0.5,
+      "manifest": "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_20261130/manifest.json",
+      "manifest_sha256": "af3f61d4cc91bb14f793f68bc708fb8601f0c86b3725b8fdc94aa5e3f4a30a6c",
+      "log": "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_20261130/qp_static.log",
+      "log_sha256": "0e38c441b0737295197bbaf02a2b9c36b6b76ecd4d4f5f53db285c2c01985c29",
+      "logged_sites": 5342,
+      "logged_open_edges": 5226,
+      "topology_sha256": "0f7f1702e998951c78ade304cd92b24cb89054fa0e1231bea256aefafe81b3c7",
+      "source_hashes_match": true,
+      "seed": 7,
+      "snapshot": "snapshots/p050.qp",
+      "sha256": "81442a5ff0668ff35d6fda7c7f0e3483da283cb9cd351aaa25ecab3c796f9a4b",
+      "command": [
+        "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_geometry_20261130/export_static_graphs",
+        "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_20261130/lattice.qp",
+        "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_geometry_20261130/snapshots/p050.qp",
+        "0.5"
+      ],
+      "program_stdout": "5342 5226",
+      "edge_count_matches_original_log": true,
+      "coordinates_and_node_ids_preserved": true
+    },
+    {
+      "stem": "p070",
+      "p": 0.7,
+      "manifest": "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p070_20261130/manifest.json",
+      "manifest_sha256": "174eaac592b176f067217458944d52f99de3901823e8de8af09c173eba5503db",
+      "log": "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p070_20261130/qp_static.log",
+      "log_sha256": "5ad9668fa1d429120884183bd552ef7b75b99322ac080fa27df145a19808730d",
+      "logged_sites": 5342,
+      "logged_open_edges": 7369,
+      "topology_sha256": "0f7f1702e998951c78ade304cd92b24cb89054fa0e1231bea256aefafe81b3c7",
+      "source_hashes_match": true,
+      "seed": 7,
+      "snapshot": "snapshots/p070.qp",
+      "sha256": "03dc45068731cf0e775c201853d2ab7c8303698724a38a0e6baa13b6b773daf9",
+      "command": [
+        "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_geometry_20261130/export_static_graphs",
+        "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_20261130/lattice.qp",
+        "/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_geometry_20261130/snapshots/p070.qp",
+        "0.7"
+      ],
+      "program_stdout": "5342 7369",
+      "edge_count_matches_original_log": true,
+      "coordinates_and_node_ids_preserved": true
+    }
+  ]
+}

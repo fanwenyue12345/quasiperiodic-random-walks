@@ -1,0 +1,8 @@
+== Dynamic lattice random walk (mu-model, LOCAL MC bond update, RBC) ==
+[info] M=500, p=0.700, tau=1000, gamma=1, run=1
+[info] mode=demo, max_time=1000000, n_particles=64
+[info] out_mmsd=/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p070_20261130/qp_dynamic_tau1000/mmsd_all_localmc_rbc
+[info] out_gs=/Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p070_20261130/qp_dynamic_tau1000/gs_all_localmc_rbc
+[info] quasiperiodic: 5342 sites, 10527 edges, n_update_mean=10.527 per step
+[run 1] seed=10002846724889362983
+[emsd] saved /Users/fanwenyue/Desktop/alan/fix_lattice/runs/qp_demo_p070_20261130/qp_dynamic_tau1000/emsd_all_localmc_rbc/EMSD_localmc_qp_p0.700_tau1000_gamma1_run01.txt
