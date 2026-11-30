@@ -196,6 +196,7 @@ Lattice quasiperiodic_lattice(const std::string &path, const double p, std::mt19
     std::uint32_t num_sites = 0;
     std::uint32_t num_edges = 0;
     file >> num_sites >> num_edges;
+    if (!file) throw std::runtime_error("malformed .qp header: " + path);
 
     Graph graph(num_sites);
     for (std::uint32_t i = 0; i < num_sites; i++) {
@@ -203,13 +204,18 @@ Lattice quasiperiodic_lattice(const std::string &path, const double p, std::mt19
         file >> x >> y;
         graph[i] = Vertex(x, y);
     }
+    if (!file) throw std::runtime_error("malformed .qp coordinates: " + path);
 
     std::uniform_real_distribution<double> bond_dist(0.0, 1.0);
     for (std::uint32_t e = 0; e < num_edges; e++) {
         std::uint32_t u = 0, v = 0;
         file >> u >> v;
+        if (!file) throw std::runtime_error("malformed .qp edge list: " + path);
+        if (u >= num_sites || v >= num_sites)
+            throw std::runtime_error("edge index out of range in .qp file: " + path);
         if (bond_dist(gen) <= p) add_edge(graph, u, v);
     }
     file.close();
+    // m,n carry the site count as a box-size placeholder; periodic=false => no PBC.
     return {num_sites, num_sites, false, graph};
 }
