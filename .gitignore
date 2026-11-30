@@ -14,3 +14,6 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Derived quasiperiodic lattice files (regenerate via convert_quasiperiodic.py)
+/lattice.qp
