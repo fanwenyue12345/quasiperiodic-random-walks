@@ -1,0 +1,113 @@
+#!/bin/bash
+# localmc_pbc.sub — SLURM batch script for ONE (M, p, mode, tau, gamma) combination
+# Called by submit_sweep.sh via sbatch --array=1-N_RUNS
+#
+# Environment variables expected (exported by submit_sweep.sh):
+#   m             lattice size
+#   p             bond probability
+#   mode          mode label (slow/medium/fast1/fast/custom)
+#   tau           local MC update interval
+#   gamma         MC rate factor
+#   runs_dir      output base directory
+#   max_time      total simulation steps  (default: 100000000)
+#   n_particles   number of walkers       (default: 1000)
+#   linear_cutoff linear segment upper bound (default: 256)
+#   log_samples   number of log-spaced points after cutoff (default: 800)
+#   do_gs         enable van Hove G_s output (0/1, default: 1)
+#   do_mmsd       enable multi-origin MMSD output (0/1, default: 1)
+#   gs_*          G_s histogram/sampling controls; see defaults below
+#
+# SLURM_ARRAY_TASK_ID is used as run index (1-based).
+
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+
+set -euo pipefail
+
+cd "${SLURM_SUBMIT_DIR}"
+
+# ── defaults (must match submit_valley_study.sh defaults) ──
+m=${m:-200}
+p=${p:-0.500}
+mode=${mode:-custom}
+tau=${tau:-1000}
+gamma=${gamma:-1}
+runs_dir=${runs_dir:-$(realpath -m ./outputs_dynamic_mu)}
+max_time=${max_time:-100000000}
+n_particles=${n_particles:-2000}
+linear_cutoff=${linear_cutoff:-256}
+log_samples=${log_samples:-1500}
+do_gs=${do_gs:-1}
+do_mmsd=${do_mmsd:-1}
+do_sogs=${do_sogs:-0}
+gs_bins=${gs_bins:-401}
+gs_lags=${gs_lags:-30}
+gs_origins=${gs_origins:-20000}
+gs_max_live=${gs_max_live:-300}
+gs_rmax_factor=${gs_rmax_factor:-5.0}
+gs_rmax_exp=${gs_rmax_exp:-0.5}
+gs_rmax_cap=${gs_rmax_cap:-200.5}
+
+RUN_IDX="${SLURM_ARRAY_TASK_ID:-1}"
+JOB_TAG="localmc_pbc-M${m}-p${p}-mode${mode}-tau${tau}-gamma${gamma}"
+
+echo "# [$(date)] JOBID=${SLURM_JOB_ID}  TASK=${RUN_IDX}"
+echo "# M=${m}, p=${p}, mode=${mode}, tau=${tau}, gamma=${gamma}, run=${RUN_IDX}"
+echo "# runs_dir=${runs_dir}  max_time=${max_time}  n_particles=${n_particles}  linear_cutoff=${linear_cutoff}  log_samples=${log_samples}"
+echo "# Gs: bins=${gs_bins} lags=${gs_lags} origins=${gs_origins} max_live=${gs_max_live} rmax=${gs_rmax_factor}*t^${gs_rmax_exp}, cap=${gs_rmax_cap}"
+
+# ── select binary ──
+WORKDIR="${SLURM_SUBMIT_DIR}"
+GNU_BIN="${WORKDIR}/build/gnu-linux/localmc_pbc"
+INTEL_BIN="${WORKDIR}/build/intel-linux/localmc_pbc"
+INTEL_SIF="${LATTICE_INTEL_SIF:-/home/containers/intel/intel-farfalla.sif}"
+
+if [ -x "${INTEL_BIN}" ] && [ -f "${INTEL_SIF}" ]; then
+    echo "# using Intel build"
+    BIN_CMD="apptainer exec ${INTEL_SIF} ${INTEL_BIN}"
+elif [ -x "${GNU_BIN}" ]; then
+    echo "# using GNU build"
+    BIN_CMD="${GNU_BIN}"
+else
+    echo "[error] No binary found. Run: bash build.sh" >&2
+    exit 1
+fi
+
+# ── run ──
+# ── build optional flags ──
+OPT_FLAGS=""
+[ "${do_gs}"     = "1" ] && OPT_FLAGS="${OPT_FLAGS} --do-gs"
+[ "${do_mmsd}"   = "1" ] && OPT_FLAGS="${OPT_FLAGS} --do-mmsd"
+[ "${do_sogs}"   = "1" ] && OPT_FLAGS="${OPT_FLAGS} --do-sogs"
+echo "# optional flags: ${OPT_FLAGS}"
+
+srun ${BIN_CMD} \
+    --m "${m}" \
+    --p "${p}" \
+    --mode "${mode}" \
+    --tau "${tau}" \
+    --gamma "${gamma}" \
+    --run "${RUN_IDX}" \
+    --runs-dir "${runs_dir}" \
+    --max-time "${max_time}" \
+    --n-particles "${n_particles}" \
+    --linear-cutoff "${linear_cutoff}" \
+    --log-samples "${log_samples}" \
+    --gs-bins "${gs_bins}" \
+    --gs-lags "${gs_lags}" \
+    --gs-origins "${gs_origins}" \
+    --gs-max-live "${gs_max_live}" \
+    --gs-rmax-factor "${gs_rmax_factor}" \
+    --gs-rmax-exp "${gs_rmax_exp}" \
+    --gs-rmax-cap "${gs_rmax_cap}" \
+    ${OPT_FLAGS}
+
+# ── 写入完成标记 (stamp) ──────────────────────────────────────────────
+# stamp 文件在 merge 删除 run 文件后仍然存在，供 submit 脚本判断断点续传
+_stamp_dir="${runs_dir}/stamps"
+mkdir -p "${_stamp_dir}"
+_tag=$(printf "M%d_p%.3f_mode%s_tau%d_gamma%d_run%02d" \
+    "${m}" "${p}" "${mode}" "${tau}" "${gamma}" "${RUN_IDX}")
+touch "${_stamp_dir}/${_tag}.done"
+echo "# [$(date)] 完成标记: ${_stamp_dir}/${_tag}.done"

@@ -1,0 +1,16 @@
+# Build artifacts (CMake)
+build/
+
+# Local backup snapshot
+alan.zip
+
+# Generated simulation run outputs
+fix_lattice/runs/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS
+.DS_Store

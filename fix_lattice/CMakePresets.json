@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "intel-linux",
+      "displayName": "Intel oneAPI",
+      "description": "Using icpx with minimal optimisations",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "icpx",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "-O2 -xHost -qmkl"
+      },
+      "environment": {
+        "CC": "icx",
+        "CXX": "icpx"
+      }
+    }, {
+      "name": "gnu-linux",
+      "displayName": "GNU",
+      "description": "Using g++ with minimal optimisations",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "g++",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "-O3 -march=native",
+        "CMAKE_CXX_FLAGS_RELEASE": "-DNDEBUG"
+      },
+      "environment": {
+        "CC": "gcc",
+        "CXX": "g++"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "intel-linux",
+      "configurePreset": "intel-linux"
+    }, {
+      "name": "gnu-linux",
+      "configurePreset": "gnu-linux"
+    }
+  ]
+}

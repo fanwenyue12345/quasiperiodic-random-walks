@@ -1,0 +1,67 @@
+#!/bin/bash
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+
+set -euo pipefail
+
+cd "${SLURM_SUBMIT_DIR}"
+
+RUNS_DIR=${RUNS_DIR:-$(realpath -m ./runs/increment)}
+mkdir -p "$RUNS_DIR"
+
+BASE_JOB=${job:-"increment-${SLURM_JOB_ID}"}
+if [ -n "${SLURM_ARRAY_TASK_ID:-}" ] && [ "${SLURM_ARRAY_TASK_ID}" != "4294967294" ]; then
+    JOB_NAME="${BASE_JOB}_${SLURM_ARRAY_TASK_ID}"
+else
+    JOB_NAME="${BASE_JOB}"
+fi
+
+echo "# Starting increment batch job ${SLURM_JOB_ID}"
+echo "# Lattices per batch: ${LATTICES_PER_BATCH}"
+echo "# Walkers per lattice: ${walkers}"
+echo "# Working directory: ${PWD}"
+echo "# SLURM assigned me these nodes"
+srun -l hostname | sed 's/^/# /'
+
+GNU_BIN=${LATTICE_INCREMENT_GNU_BIN:-"${SLURM_SUBMIT_DIR}/build/gnu-linux/lattice_increment"}
+INTEL_BIN=${LATTICE_INCREMENT_INTEL_BIN:-"${SLURM_SUBMIT_DIR}/build/intel-linux/lattice_increment"}
+INTEL_SIF=${LATTICE_INTEL_SIF:-/home/containers/intel/intel-farfalla.sif}
+
+if [ -x "$GNU_BIN" ]; then
+    BIN_CMD=("$GNU_BIN")
+elif [ -x "$INTEL_BIN" ]; then
+    if [ ! -f "$INTEL_SIF" ]; then
+        echo "Intel container not found: $INTEL_SIF" >&2
+        exit 1
+    fi
+    BIN_CMD=(apptainer exec "$INTEL_SIF" "$INTEL_BIN")
+else
+    echo "No lattice_increment binary found. Build with: bash build.sh" >&2
+    exit 1
+fi
+
+PERIODIC_FLAG=""
+if [ "${PERIODIC:-0}" = "1" ]; then
+    PERIODIC_FLAG="--periodic"
+fi
+
+# --gs 相关参数：仅在 GS_ENABLED=1 时开启
+GS_FLAGS=""
+if [ "${GS_ENABLED:-}" = "1" ]; then
+    GS_FLAGS="--gs --gs-bins ${GS_BINS:-300} --gs-lags ${GS_LAGS:-30} --gs-origins ${GS_ORIGINS:-2000} --gs-max-live ${GS_MAX_LIVE:-50}"
+    if [ -n "${GS_RMAX:-}" ]; then
+        GS_FLAGS="${GS_FLAGS} --gs-rmax ${GS_RMAX}"
+    fi
+fi
+
+srun "${BIN_CMD[@]}" \
+    ${m} ${n} ${p} \
+    ${PERIODIC_FLAG} \
+    --steps "${steps}" \
+    --lattices "${LATTICES_PER_BATCH}" \
+    --walkers "${walkers}" \
+    --linear-cutoff "${LINEAR_CUTOFF}" \
+    --log-samples "${LOG_SAMPLES}" \
+    --output "${RUNS_DIR}/${JOB_NAME}" \
+    ${GS_FLAGS}
